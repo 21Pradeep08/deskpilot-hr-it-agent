@@ -16,7 +16,7 @@ Use Python 3.12 for the one-time local secret generator and Docker with Linux co
 
 ```sh
 python setup_demo.py
-docker compose up --build
+docker compose up --build --wait
 ```
 
 Open [localhost:8000](http://localhost:8000) in Edge or Chrome. Allow microphone access, click the mic, ask a question and click again to finish. The first request loads the speech model. Use Play to retry if autoplay is blocked. Use headphones to avoid feedback.
@@ -34,13 +34,13 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe local.py
 ```
 
-The launcher uses a project-local cluster in `.local/pg`. Press Ctrl+C to stop. Use only on a trusted single-user machine. The Windows launcher loads model settings from .env with shell variables taking precedence. A clean Windows virtual environment passed 38 automated tests, 40 local HTTP scenarios and six synthetic voice cases with fresh model downloads. Compose configuration passed validation. Docker Engine was unavailable for runtime verification. See [security review](docs/review.md).
+The launcher uses a project-local cluster in `.local/pg`. Press Ctrl+C to stop. Use only on a trusted single-user machine. The Windows launcher loads model settings from .env with shell variables taking precedence. A clean Windows virtual environment passed 38 automated tests, 40 local HTTP scenarios and six synthetic voice cases with fresh model downloads. A [clean Docker Compose run on GitHub Actions](https://github.com/21Pradeep08/deskpilot-hr-it-agent/actions/runs/50818406785) passed 38 tests, 40/40 synthetic text cases and 20/20 retrieval checks with remote models disabled. To repeat, open Actions → Clean Compose check → Run workflow on main. No GitHub secrets are needed. See [security review](docs/review.md).
 
 ## Gemini generation (optional)
 
 1. In [Google AI Studio](https://aistudio.google.com/apikey), use a free-tier project without billing. Check current model availability and quota first. Use synthetic data only.
 2. Copy .env.example to .env if needed. Set USE_MODEL=gemini and GEMINI_API_KEY to your local key. Leave GEMINI_MODEL at gemini-3.1-flash-lite. Never add .env to Git.
-3. Restart local.py or rebuild with docker compose up --build. Ask a VPN policy question. The answer footer reports gemini, fallback or abstained.
+3. Restart local.py or rebuild with docker compose up --build --wait. Ask a VPN policy question. The answer footer reports gemini, fallback or abstained.
 4. Run python -m evaluation.run --gemini from the active virtual environment, or docker compose exec web python -m evaluation.run --gemini. Allow several minutes. This spaces the 20 expected generation requests 13 seconds apart by default (MODEL_INTERVAL in seconds). Quotas vary. Authentication and configuration errors stop the run. Network and service failures count as unsuccessful live cases. A checkpoint is written after each completed case. Completed runs write evaluation/latest.json. Fallback never counts as a live generation pass. The existing fragment checks are strict and may flag correct paraphrases for manual review.
 
 [Gemini](app/gemini.py) receives a redacted policy question and one matched section. For combined requests it receives a generic policy query. The app computes the balance comparison locally. The model generates prose and returns a supporting quote. The server checks quote membership, overlap, new digits and sensitive patterns. These heuristics cannot establish semantic entailment. An invalid response falls back to the original passage. Unsupported answers abstain. The model cannot call tools.

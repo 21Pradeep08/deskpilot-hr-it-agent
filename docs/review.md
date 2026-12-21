@@ -1,6 +1,6 @@
 # DeskPilot engineering review
 
-**Verdict** — Suitable for a supervised, single-user assessment demo. Container startup remains unverified. Keep this instance private and use fictional data.
+**Verdict** — Suitable for a supervised, single-user assessment demo. Container startup passed on a [clean Ubuntu runner](https://github.com/21Pradeep08/deskpilot-hr-it-agent/actions/runs/50818406785). Keep this instance private and use fictional data.
 
 ## Changes and evidence
 
@@ -18,7 +18,7 @@
 
 The official standalone Compose CLI v2.39.4 validated the generated configuration for db, seed, tools and web. The isolated up command stopped while checking the pgvector image because the Windows Docker named pipe did not exist. No image build or container execution was verified. WSL was absent and the CPU status reported firmware virtualization disabled.
 
-The [manual CI workflow](../.github/workflows/compose.yml) uses a separate Linux runner, no API key, a clean build, a new database volume, health checks, pytest, the 40-case evaluation and a role/MCP smoke check. It has not been published or executed. The Windows tests exercise the application independently of Docker.
+The [manual CI workflow](../.github/workflows/compose.yml) uses a separate Linux runner, no API key, a clean build, a new database volume, health checks, pytest, the 40-case evaluation and a role/MCP smoke check. The first run detected a startup race when the port opened before FastAPI was ready. The web service now has a health check and Compose waits for readiness. The next run passed 38 tests, 40 scenarios, 20 retrieval checks, the isolation smoke test and cleanup. CI uses local policy answers and does not test live Gemini or physical voice playback. The Windows tests exercise the application independently of Docker.
 
 ## Remaining client risks
 
