@@ -1,0 +1,61 @@
+x-runtime: &runtime
+  image: ${COMPOSE_PROJECT_NAME}-app:local
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  build: .
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${PG_ADMIN:?Run python setup_demo.py}
+      POSTGRES_DB: deskpilot
+    volumes:
+      - records:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d deskpilot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  seed:
+    <<: *runtime
+    command: python -m app.retrieval
+    environment:
+      PG_READER: ${PG_READER:?Run python setup_demo.py}
+      PG_DESK: ${PG_DESK:?Run python setup_demo.py}
+      ADMIN_DSN: postgresql://postgres:${PG_ADMIN:?Run python setup_demo.py}@db/deskpilot
+    depends_on:
+      db:
+        condition: service_healthy
+  tools:
+    <<: *runtime
+    command: python -m app.tools
+    environment:
+      DESK_DSN: postgresql://desk:${PG_DESK:?Run python setup_demo.py}@db/deskpilot
+      MCP_TOKEN: ${MCP_TOKEN:?Run python setup_demo.py}
+      MCP_BIND: 0.0.0.0
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',8010),2).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+  web:
+    <<: *runtime
+    environment:
+      READER_DSN: postgresql://reader:${PG_READER:?Run python setup_demo.py}@db/deskpilot
+      MCP_TOKEN: ${MCP_TOKEN:?Run python setup_demo.py}
+      MCP_URL: http://tools:8010/mcp
+      USE_MODEL: ${USE_MODEL:-0}
+      MODEL: ${MODEL:-gpt-4.1-mini}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    depends_on:
+      tools:
+        condition: service_healthy
+volumes:
+  records:

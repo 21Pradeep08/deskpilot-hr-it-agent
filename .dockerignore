@@ -1,0 +1,12 @@
+.venv
+.local
+.git
+.env
+models
+*.log
+**/__pycache__
+.pytest_cache
+.ruff_cache
+docs
+.env.*
+evaluation/gemini-progress.json

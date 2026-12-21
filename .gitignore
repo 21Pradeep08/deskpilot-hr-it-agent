@@ -1,0 +1,14 @@
+.venv/
+.local/
+.env
+*.log
+models/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.wav
+*.webm
+*.pyc
+evaluation/gemini-progress.json
+.env.*
+!.env.example

@@ -1,0 +1,26 @@
+name: Clean Compose check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: deskpilot_ci
+      USE_MODEL: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 setup_demo.py
+      - run: docker compose config --quiet
+      - run: docker compose build --no-cache web
+      - run: docker compose up -d --no-build
+      - run: curl --retry 20 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:8000/health
+      - run: docker compose exec -T web python -m pytest -q
+      - run: docker compose exec -T web python -m evaluation.run
+      - run: docker compose exec -T web python -m evaluation.smoke
+      - if: always()
+        run: docker compose down -v
