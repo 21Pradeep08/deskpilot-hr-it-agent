@@ -1,68 +1,164 @@
-const $=s=>document.querySelector(s), input=$('input'), mic=$('#mic'), statusBox=$('#status')
-let busy=false, recorder, timer, voice=window.speechSynthesis
-function el(parent,tag,text,cls=''){
- const node=document.createElement(tag); node.textContent=text; node.className=cls; parent.append(node); return node
+const $ = selector => document.querySelector(selector)
+const input = $('input'), mic = $('#mic'), statusBox = $('#status')
+const voice = window.speechSynthesis
+const tools = {
+  get_leave_balance: 'Annual leave balance',
+  get_leave_requests: 'Leave requests',
+  get_assigned_assets: 'Assigned equipment',
+  create_ticket: 'IT service desk',
+  get_ticket_status: 'IT ticket status'
 }
-function speak(text){
- if(!voice){statusBox.textContent='Speech unavailable in this browser.';return}
- voice.cancel()
- const line=new SpeechSynthesisUtterance(text)
- line.voice=voice.getVoices().find(v=>v.localService && v.lang.startsWith('en'))||null
- line.lang='en-US'
- line.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))statusBox.textContent='Press Play to retry speech.'}
- voice.speak(line)
+const modes = {gemini:'Gemini', cache:'Cached policy', fallback:'Handbook fallback', abstained:'No supporting policy'}
+let busy = false, recording = false, recorder, timer
+
+function el(parent, tag, text, cls = '') {
+  const node = document.createElement(tag)
+  node.textContent = text
+  node.className = cls
+  parent.append(node)
+  return node
 }
-function scrollEnd(){ $('#scroll').scrollTop=$('#scroll').scrollHeight }
-function show(data,spoken){
- const card=el($('#log'),'article','','reply')
- el(card,'strong','✦  DeskPilot');el(card,'div',data.answer)
- for(const src of data.sources||[]){
-  const details=el(card,'details','');el(details,'summary',src.id+' · '+src.title);el(details,'div',src.body)
- }
- if(data.tools?.length)el(card,'small','Source · Employee services / '+data.tools.join(', '))
- if(data.token){
-  for(const yes of [true,false]){
-   const button=el(card,'button',yes?'Confirm ticket':'Cancel',yes?'confirm':'cancel')
-   button.onclick=()=>request('/decision',{token:data.token,confirm:yes},spoken)
+
+function controls() {
+  document.querySelectorAll('[data-q], #send, #new, .confirm, .cancel, .play, .track').forEach(button => {
+    button.disabled = busy || recording
+  })
+  mic.disabled = busy
+  mic.classList.toggle('on', recording)
+  mic.setAttribute('aria-pressed', String(recording))
+  mic.title = recording ? 'Stop recording' : 'Record a question'
+  mic.setAttribute('aria-label', mic.title)
+}
+
+function speak(text) {
+  if (!voice) {
+    statusBox.textContent = 'Speech unavailable in this browser.'
+    return
   }
- }
- el(card,'button','▷ Play').onclick=()=>speak(data.answer)
- el(card,'button','Stop').onclick=()=>voice?.cancel()
- if(data.ms!==undefined)el(card,'small',(data.usage?.mode ? data.usage.mode+' · ' : '')+data.route+' · '+data.ms+' ms')
- if(spoken)speak(data.answer)
-}
-function displayQuestion(q){$('#intro').hidden=true;el($('#log'),'div',q,'user');scrollEnd()}
-async function request(path,data,spoken=false){
- if(busy||recorder?.state==='recording')return
- busy=true;voice?.cancel();statusBox.textContent=path==='/voice'?'Transcribing…':'Working…'
- try{
-  const res=await fetch(path,{method:'POST',...(path==='/voice'?{body:data}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})})
-  const body=await res.json()
-  if(!res.ok)throw Error(typeof body.detail==='string'?body.detail:'Please try a shorter question.')
-  document.querySelectorAll('.confirm,.cancel').forEach(b=>b.disabled=true)
-  if(body.transcript)displayQuestion(body.transcript)
-  if(path==='/chat')displayQuestion(body.display)
-  statusBox.textContent='';show(body,spoken);scrollEnd()
- }catch(e){statusBox.textContent=e.message}finally{busy=false;input.focus()}
-}
-$('form').onsubmit=e=>{e.preventDefault();if(!busy&&input.value.trim()&&recorder?.state!=='recording'){request('/chat',{text:input.value.trim()});input.value=''}}
-document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>request('/chat',{text:b.dataset.q}))
-$('#new').onclick=async()=>{voice?.cancel();await fetch('/reset',{method:'POST'});location.reload()}
-mic.onclick=async()=>{
- if(busy)return
- if(recorder?.state==='recording'){recorder.stop();return}
- voice?.cancel()
- let stream
- try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:true})
-  recorder=new MediaRecorder(stream)
-  const parts=[]
-  recorder.ondataavailable=e=>parts.push(e.data)
-  recorder.onstop=()=>{
-   clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());mic.classList.remove('on')
-   const form=new FormData();form.append('audio',new Blob(parts,{type:recorder.mimeType}),'question.webm');request('/voice',form,true)
+  voice.cancel()
+  const line = new SpeechSynthesisUtterance(text)
+  line.voice = voice.getVoices().find(v => v.localService && v.lang.startsWith('en')) || null
+  line.lang = 'en-US'
+  line.onerror = e => {
+    if (!['canceled','interrupted'].includes(e.error)) statusBox.textContent = 'Press Play to retry speech.'
   }
-  recorder.start();timer=setTimeout(()=>recorder.stop(),30000)
-  mic.classList.add('on');statusBox.textContent='Listening… Tap the microphone to stop.'
- }catch{stream?.getTracks().forEach(t=>t.stop());statusBox.textContent='Allow microphone access on localhost or HTTPS.'}
+  voice.speak(line)
+}
+
+function show(data, spoken) {
+  const card = el($('#log'), 'article', '', 'reply')
+  el(card, 'strong', '✦  DeskPilot')
+  el(card, 'div', data.answer)
+  if (data.sources?.length || data.tools?.length) {
+    const evidence = el(card, 'div', '', 'evidence')
+    for (const src of data.sources || []) {
+      const details = el(evidence, 'details', '')
+      el(details, 'summary', src.id + ' · ' + src.title)
+      el(details, 'div', src.body)
+    }
+    for (const name of data.tools || []) {
+      el(evidence, 'small', 'Employee services · ' + (tools[name] || name)).title = name
+    }
+  }
+  if (data.token) {
+    for (const yes of [true, false]) {
+      const button = el(card, 'button', yes ? 'Confirm ticket' : 'Cancel', yes ? 'confirm' : 'cancel')
+      button.onclick = () => request('/decision', {token:data.token, confirm:yes}, spoken)
+    }
+  }
+  const id = data.answer.match(/#(\d+)/)?.[1]
+  if (data.route === 'created' && id) {
+    el(card, 'button', 'Check ticket status', 'track').onclick = () => request('/chat', {text:'Check ticket '+id+' status'})
+  }
+  const actions = el(card, 'div', '', 'actions')
+  el(actions, 'button', '▷ Play', 'play').onclick = () => speak(data.answer)
+  el(actions, 'button', 'Stop').onclick = () => voice?.cancel()
+  const mode = modes[data.usage?.mode]
+  if (data.ms !== undefined) el(actions, 'small', [mode, data.ms+' ms'].filter(Boolean).join(' · '))
+  if (spoken) speak(data.answer)
+}
+
+async function request(path, data, spoken = false) {
+  if (busy || recording) return
+  busy = true
+  controls()
+  voice?.cancel()
+  statusBox.textContent = path === '/voice' ? 'Transcribing your question…' : 'Checking your request…'
+  const pending = setTimeout(() => { statusBox.textContent = 'Still checking. Your request is in progress…' }, 4500)
+  try {
+    const options = path === '/voice' ? {body:data} : {
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+    }
+    const res = await fetch(path, {method:'POST', ...options})
+    const body = await res.json()
+    if (!res.ok) throw Error(typeof body.detail === 'string' ? body.detail : 'Please try a shorter question.')
+    document.querySelectorAll('.confirm,.cancel').forEach(b => b.remove())
+    $('#intro').hidden = true
+    const question = body.transcript || body.display
+    if (question) el($('#log'), 'div', question, 'user')
+    statusBox.textContent = ''
+    show(body, spoken)
+    $('#scroll').scrollTop = $('#scroll').scrollHeight
+    return true
+  } catch (error) {
+    statusBox.textContent = error instanceof TypeError ? 'Connection lost. Check the server and try again.' : error.message
+    return false
+  } finally {
+    clearTimeout(pending)
+    busy = false
+    controls()
+  }
+}
+
+$('form').onsubmit = async event => {
+  event.preventDefault()
+  const draft = input.value
+  if (!draft.trim() || busy || recording) return
+  input.value = ''
+  if (!await request('/chat', {text:draft.trim()}) && !input.value) input.value = draft
+}
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => request('/chat', {text:b.dataset.q}))
+$('#new').onclick = async () => {
+  voice?.cancel()
+  try {
+    const res = await fetch('/reset', {method:'POST'})
+    if (!res.ok) throw Error()
+    location.reload()
+  } catch { statusBox.textContent = 'Could not reset the conversation. Try again.' }
+}
+
+mic.onclick = async () => {
+  if (busy) return
+  if (recording) {
+    if (recorder.state === 'recording') recorder.stop()
+    return
+  }
+  busy = true
+  controls()
+  voice?.cancel()
+  let stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:true})
+    recorder = new MediaRecorder(stream)
+    const parts = []
+    recorder.ondataavailable = event => parts.push(event.data)
+    recorder.onstop = () => {
+      clearTimeout(timer)
+      stream.getTracks().forEach(track => track.stop())
+      recording = false
+      const form = new FormData()
+      form.append('audio', new Blob(parts, {type:recorder.mimeType}), 'question.webm')
+      request('/voice', form, true)
+    }
+    recorder.start()
+    recording = true
+    timer = setTimeout(() => { if (recorder.state === 'recording') recorder.stop() }, 30000)
+    statusBox.textContent = 'Listening… Tap the square to stop.'
+  } catch {
+    stream?.getTracks().forEach(track => track.stop())
+    statusBox.textContent = 'Allow microphone access on localhost or HTTPS.'
+  } finally {
+    busy = false
+    controls()
+  }
 }

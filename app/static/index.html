@@ -1,25 +1,58 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DeskPilot · Employee helpdesk</title><link rel="stylesheet" href="/styles.css"></head>
-<body><aside><div class="brand"><b>✦</b> DeskPilot</div>
-<button id="new">＋ &nbsp; New conversation</button>
-<h3>Shortcuts</h3>
-<button data-q="How many days of annual leave are employees entitled to?">Annual leave policy</button>
-<button data-q="How much leave do I have left?">My leave balance</button>
-<button data-q="What laptop is assigned to me?">My equipment</button>
-<button data-q="How do I report a suspicious email?">Report phishing</button>
-<div class="identity"><b>ES</b><div>Employee E102<small>Demo account</small></div></div></aside>
-<main><header>Employee helpdesk <span>Synthetic data</span></header>
-<section id="scroll"><div id="intro">
-<div class="mark">✦</div><h1>How can I help?</h1><p>Ask about your benefits, check a policy or get IT support.</p>
-<div class="cards">
-<button data-q="Can I take five days off next month?"><em>01 &nbsp; / &nbsp; Time off</em>Can I take five days off next month?</button>
-<button data-q="How do I reset my VPN password?"><em>02 &nbsp; / &nbsp; Remote access</em>How do I reset my VPN password?</button>
-<button data-q="My laptop screen is broken. Please create an IT support ticket."><em>03 &nbsp; / &nbsp; IT support</em>Open a ticket for a broken laptop</button>
-</div></div><div id="log" aria-live="polite"></div></section>
-<footer><div id="status" role="status"></div><form><input aria-label="Ask DeskPilot" required maxlength="800" placeholder="Ask about HR or IT…" autocomplete="off">
-<button id="mic" type="button" title="Speak a question" aria-label="Record">
-<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button>
-<button id="send" aria-label="Send">↑</button></form>
-<small>Demo only · Avoid personal details · Voice replies use synthetic speech</small></footer></main>
-<script src="/app.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DeskPilot · Employee helpdesk</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside>
+    <div class="brand"><b aria-hidden="true">✦</b> DeskPilot</div>
+    <button id="new">＋ &nbsp; New conversation</button>
+    <h3>Shortcuts</h3>
+    <button data-q="How many days of annual leave are employees entitled to?">Annual leave policy</button>
+    <button data-q="How much leave do I have left?">My leave balance</button>
+    <button data-q="What laptop is assigned to me?">My equipment</button>
+    <button data-q="How do I report a suspicious email?">Report phishing</button>
+    <div class="identity"><b>◉</b><div>Employee E102<small>Demo account</small></div></div>
+  </aside>
+  <main>
+    <header>Employee helpdesk <span>E102 · Demo data</span></header>
+    <section id="scroll" aria-label="Conversation">
+      <div id="intro">
+        <div class="mark" aria-hidden="true">✦</div>
+        <h1>How can I help?</h1>
+        <p>Check your leave balance, find a policy or get IT support.</p>
+        <div class="cards">
+          <button data-q="Can I take five days off next month?">
+            <em><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 15l3 3 5-5"/></svg>Time off</em>
+            Can I take five days off next month?
+          </button>
+          <button data-q="How do I reset my VPN password?">
+            <em><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Remote access</em>
+            How do I reset my VPN password?
+          </button>
+          <button data-q="My laptop screen is broken. Please create an IT support ticket.">
+            <em><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M2 20h20m-10-8V8m0 6v.1"/></svg>IT support</em>
+            Open a ticket for a broken laptop
+          </button>
+        </div>
+      </div>
+      <div id="log" role="log" aria-live="polite"></div>
+    </section>
+    <footer>
+      <div id="status" role="status"></div>
+      <form>
+        <input aria-label="Ask DeskPilot" required maxlength="800" placeholder="Ask about HR or IT…" autocomplete="off">
+        <button id="mic" type="button" title="Record a question" aria-label="Record a question" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg>
+        </button>
+        <button id="send" aria-label="Send">↑</button>
+      </form>
+      <small>Use fictional details only. Tap the mic to start and stop. Voice replies use synthetic speech.</small>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

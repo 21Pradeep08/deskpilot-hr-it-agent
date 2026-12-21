@@ -33,3 +33,26 @@ input{flex:1;padding:8px;min-width:0}
 .reply button{font-size:14px;margin:10px 6px 0 0;padding:7px 11px}
 details{padding:9px 0;color:#416661;font-size:14px}summary{cursor:pointer}
 @media(max-width:760px){aside{width:auto;padding:8px 14px;flex-direction:row;align-items:center;justify-content:space-between}aside>*:not(.brand,#new){display:none}.brand{margin:0;font-size:18px}body{flex-direction:column}main{min-height:0}header{padding:10px 5%}#intro{padding:10px 0}.cards{grid-template-columns:1fr}.cards button{padding:12px}em{margin-bottom:4px}footer{padding:6px 10px}form{gap:2px}}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.cards em{display:flex;align-items:center;gap:8px}
+.cards em:after{content:"↗";margin-left:auto;font-size:16px}
+.cards button{font-size:16px;line-height:1.45}
+:focus-visible{outline:3px solid #2f9681;outline-offset:2px}
+aside{overflow:auto}
+.reply{font-size:16px;line-height:1.65}
+.reply strong{font-size:15px}
+.evidence{margin-top:16px;border-radius:12px;background:#f2f6f1;padding:10px 16px}
+.evidence small{font-size:14px;color:#315b52;padding:6px 0}
+.evidence details+small{border-top:1px solid #dae6dc}
+.evidence summary{font-weight:600}
+.evidence details div{padding:10px 0 0}
+.actions{display:flex;align-items:center;gap:6px;margin-top:14px;flex-wrap:wrap}
+.actions button{margin:0;background:#edf3ee;color:#175947;font-weight:600}
+.actions small{margin-left:auto}
+#status{color:#1a594b;font-weight:600}
+form:focus-within{border-color:#5c9984}
+form input:focus{outline:none}
+#mic.on svg{display:none}
+#mic.on:after{content:"";background:currentColor;width:14px;height:14px;border-radius:3px}
+@media(max-width:760px){.cards em{font-size:10px}.cards button{font-size:15px}.reply{padding:14px;font-size:15px}#new{font-size:13px;padding:9px}input{font-size:16px}.actions small{font-size:11px}}
+@media(max-width:390px){.brand{font-size:16px;gap:5px}aside{padding:6px}#new{font-size:12px}header{font-size:13px}header span{padding:4px 7px}}
