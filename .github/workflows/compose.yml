@@ -11,16 +11,18 @@ jobs:
       COMPOSE_PROJECT_NAME: deskpilot_ci
       USE_MODEL: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: python3 setup_demo.py
       - run: docker compose config --quiet
       - run: docker compose build --no-cache web
-      - run: docker compose up -d --no-build
-      - run: curl --retry 20 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:8000/health
+      - run: docker compose up -d --no-build --wait --wait-timeout 150
+      - run: curl --fail --show-error --max-time 10 http://127.0.0.1:8000/health
       - run: docker compose exec -T web python -m pytest -q
       - run: docker compose exec -T web python -m evaluation.run
       - run: docker compose exec -T web python -m evaluation.smoke
+      - if: failure()
+        run: docker compose ps -a
       - if: always()
         run: docker compose down -v
